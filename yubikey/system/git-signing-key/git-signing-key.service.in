@@ -1,0 +1,9 @@
+[Unit]
+Description=Select the connected YubiKey for Git SSH signing
+
+[Service]
+Type=oneshot
+User=@USER@
+Environment="HOME=@HOME@"
+ExecStart="@HOME@/.local/bin/select-git-signing-key"
+NoNewPrivileges=yes

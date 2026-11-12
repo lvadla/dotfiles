@@ -1,0 +1,44 @@
+#!/bin/bash
+set -euo pipefail
+
+readonly CONFIG_FILE="$HOME/.gitconfig-github-local"
+readonly KEY_PREFIX='id_ed25519_sk_rk_'
+
+fail() {
+  echo "$* Git signing configuration was not changed." >&2
+  exit 1
+}
+
+if [[ "${1:-}" == --help || "${1:-}" == -h ]]; then
+  cat <<'TEXT'
+Usage: select-git-signing-key
+
+Select the single connected YubiKey for Git SSH signing.
+Requires its existing SSH key-handle and public-key files to be named
+id_ed25519_sk_rk_<serial> and id_ed25519_sk_rk_<serial>.pub.
+Updates only user.signingkey in the machine-local GitHub configuration.
+No signing operation is performed and no private-key contents are read.
+TEXT
+  exit 0
+fi
+(( $# == 0 )) || fail 'Unexpected arguments.'
+for cmd in ykman git ssh-keygen; do
+  command -v "$cmd" >/dev/null || fail "Required command not found: $cmd."
+done
+
+serial_output=$(ykman list --serials) || fail 'Could not list connected YubiKeys.'
+[[ -n "$serial_output" ]] || fail 'No YubiKey detected.'
+mapfile -t serials <<< "$serial_output"
+(( ${#serials[@]} == 1 )) || fail 'Connect only one YubiKey.'
+serial=${serials[0]}
+[[ "$serial" =~ ^[0-9]+$ ]] || fail 'Unexpected YubiKey serial format.'
+
+key_file="$HOME/.ssh/$KEY_PREFIX$serial"
+public_key="$key_file.pub"
+[[ -f "$key_file" && -f "$public_key" ]] || fail 'The connected YubiKey has no matching local key-file pair.'
+read -r key_type _ < "$public_key" || fail 'Could not read the public-key file.'
+[[ "$key_type" == sk-ssh-ed25519@openssh.com ]] || fail 'Expected an ED25519 security-key public key.'
+ssh-keygen -lf "$public_key" >/dev/null 2>&1 || fail 'The public-key file is invalid.'
+
+git config --file "$CONFIG_FILE" user.signingkey "~/.ssh/$KEY_PREFIX$serial.pub"
+echo 'Git signing is configured for the connected YubiKey.'
