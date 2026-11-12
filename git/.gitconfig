@@ -3,6 +3,7 @@
   path = ~/.gitconfig-github-local
 [includeIf "gitdir:~/dev/gitlab/"]
   path = ~/.gitconfig-gitlab
+  path = ~/.gitconfig-gitlab-local
 
 [filter "lfs"]
 	clean = git-lfs clean -- %f
@@ -41,9 +42,6 @@
 
 [init]
 	defaultBranch = main
-
-[gpg "ssh"]
-	allowedSignersFile = ~/.config/git/allowed_signers
 
 [rerere]
 	enabled = true
