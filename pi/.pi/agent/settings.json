@@ -1,20 +1,20 @@
 {
   "autocompleteMaxVisible": 10,
   "collapseChangelog": false,
-  "defaultModel": "gpt-6.1-sol",
+  "defaultModel": "gpt-6.2-sol",
   "defaultProvider": "openai-codex",
   "defaultThinkingLevel": "high",
   "editorPaddingX": 1,
   "enableInstallTelemetry": false,
   "enabledModels": [
-    "openai-codex/gpt-6-astra",
-    "openai-codex/gpt-6.1-sol",
+    "openai-codex/gpt-6.2-astra",
+    "openai-codex/gpt-6.2-sol",
+    "openai-codex/gpt-6.1-terra",
     "openai-codex/gpt-6-luna"
   ],
   "hideThinkingBlock": true,
   "packages": [
-    "npm:@ff-labs/pi-fff",
-    "npm:@plannotator/pi-extension",
+    "npm:pi-quote-reply",
     "npm:pi-web-access"
   ],
   "quietStartup": false,
@@ -27,11 +27,12 @@
   "theme": "system",
   "transport": "auto",
   "treeFilterMode": "no-tools",
-  "lastChangelogVersion": "1.4.0",
+  "lastChangelogVersion": "1.6.0",
   "outputPad": 1,
   "tuiMode": "fullscreen",
   "modelThinkingLevels": {
-    "openai-codex/gpt-6-astra": "low",
-    "openai-codex/gpt-6.1-sol": "medium"
-  }
+    "openai-codex/gpt-6.2-astra": "low",
+    "openai-codex/gpt-6.2-sol": "medium"
+  },
+  "defaultTools": ["+codemode"]
 }
