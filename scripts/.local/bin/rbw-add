@@ -1,0 +1,91 @@
+#!/bin/bash
+set -euo pipefail
+
+readonly COMMAND_NAME='rbw-add'
+readonly PASSWORD_LENGTH=32
+readonly INPUT_TTY='/dev/tty'
+readonly EXIT_INTERRUPTED=130
+readonly CANCELLED_MESSAGE='Cancelled. Nothing was created.'
+readonly INTERRUPTED_MESSAGE='Interrupted. The login item may already be saved; check your vault before retrying.'
+
+input_color=''
+input_reset=''
+if [[ -n "${TERM:-}" && "$TERM" != dumb && -z "${NO_COLOR:-}" ]]; then
+  input_color=$'\e[96m'
+  input_reset=$'\e[39m'
+fi
+
+print_description() {
+  if [[ -t 1 && -n "$input_color" ]]; then
+    printf '\e[2m%s\e[22m\n' "$1"
+  else
+    printf '%s\n' "$1"
+  fi
+}
+
+reset_input_color() {
+  if [[ -n "$input_reset" ]]; then
+    printf '%s' "$input_reset" > "$INPUT_TTY"
+  fi
+}
+
+read_input() {
+  local status=0
+  printf '\n%s\n' "$1" > "$INPUT_TTY"
+  print_description "$3"
+  printf '> %s' "$input_color" > "$INPUT_TTY"
+  read -r "$2" < "$INPUT_TTY" || status=$?
+  reset_input_color
+  return "$status"
+}
+
+trap 'reset_input_color; echo >&2; echo "$CANCELLED_MESSAGE" >&2; exit "$EXIT_INTERRUPTED"' INT
+
+if [[ "${1:-}" == --help || "${1:-}" == -h ]]; then
+  cat <<TEXT
+Usage: $COMMAND_NAME
+
+Create a login item in your Bitwarden vault with a random $PASSWORD_LENGTH-character
+password and copy it to the Wayland clipboard. Requires rbw and wl-copy.
+TEXT
+  exit 0
+fi
+if (( $# )); then
+  echo "Usage: $COMMAND_NAME (or $COMMAND_NAME --help)" >&2
+  exit 1
+fi
+
+for cmd in rbw wl-copy; do
+  command -v "$cmd" >/dev/null || { echo "Missing required command: $cmd"; exit 1; }
+done
+
+printf '\n%s\n' 'New login item'
+print_description 'This does not create an account or change a password on the website or app.'
+
+read_input 'Item name:' name '  Use a name you will recognize in your vault, such as login.gov.'
+[[ -n "${name//[[:space:]]/}" ]] || { echo 'Item name is required. Nothing was created.'; exit 1; }
+
+read_input 'Username:' user '  Enter the username or email address you sign in with. Press Enter to skip.'
+
+read_input 'Folder:' folder '  Use a folder to organize this login item, or press Enter to skip.'
+
+read_input 'Save login item? [y/N]:' confirm "  \"$name\" will get a random $PASSWORD_LENGTH-character password."
+[[ "$confirm" == [yY] || "$confirm" == [yY][eE][sS] ]] || { echo "$CANCELLED_MESSAGE"; exit 0; }
+
+args=()
+[[ -z "$folder" ]] || args+=(--folder "$folder")
+args+=(-- "$PASSWORD_LENGTH" "$name")
+[[ -z "$user" ]] || args+=("$user")
+echo 'If your vault is locked, RBW will prompt you to unlock it before continuing.'
+rbw unlock
+trap 'echo >&2; echo "$INTERRUPTED_MESSAGE" >&2; exit "$EXIT_INTERRUPTED"' INT
+echo 'Generating and saving your new password...'
+if ! rbw generate "${args[@]}" | wl-copy --trim-newline; then
+  echo "Could not finish saving/copying. Check your vault before retrying." >&2
+  exit 1
+fi
+cat <<TEXT
+
+Saved! The password is now on your clipboard, ready to paste.
+Find the login item in your vault under "$name".
+TEXT
