@@ -27,7 +27,9 @@ import {
 	createWriteToolDefinition,
 	formatReadLineRange,
 } from "@earendil-works/pi-coding-agent";
-import { Text } from "@earendil-works/pi-tui";
+import { getCapabilities, hyperlink, Text } from "@earendil-works/pi-tui";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { homedir } from "os";
 
 /**
@@ -39,6 +41,15 @@ function shortenPath(path: string): string {
 		return `~${path.slice(home.length)}`;
 	}
 	return path;
+}
+
+function linkPath(path: string, cwd: string): string {
+	const display = shortenPath(path);
+	if (!path || !getCapabilities().hyperlinks) return display;
+
+	const target = path.replace(/^@/, "");
+	const expanded = target === "~" ? homedir() : target.startsWith("~/") ? `${homedir()}${target.slice(1)}` : target;
+	return hyperlink(display, pathToFileURL(resolve(cwd, expanded)).href);
 }
 
 function createBuiltInTools(cwd: string) {
@@ -62,8 +73,8 @@ export default function (pi: ExtensionAPI) {
 	pi.registerTool({
 		...tools.read,
 
-		renderCall(args, theme, _context) {
-			const path = shortenPath(args.path || "");
+		renderCall(args, theme, context) {
+			const path = linkPath(args.path || "", context.cwd);
 			let pathDisplay = path ? theme.fg("accent", path) : theme.fg("toolOutput", "...");
 
 			const lineRange = formatReadLineRange(args.offset, args.limit);
@@ -138,8 +149,8 @@ export default function (pi: ExtensionAPI) {
 	pi.registerTool({
 		...tools.write,
 
-		renderCall(args, theme, _context) {
-			const path = shortenPath(args.path || "");
+		renderCall(args, theme, context) {
+			const path = linkPath(args.path || "", context.cwd);
 			const pathDisplay = path ? theme.fg("accent", path) : theme.fg("toolOutput", "...");
 			const lineCount = args.content ? args.content.split("\n").length : 0;
 			const lineInfo = lineCount > 0 ? theme.fg("muted", ` (${lineCount} lines)`) : "";
@@ -172,8 +183,8 @@ export default function (pi: ExtensionAPI) {
 		...tools.edit,
 		renderShell: "default",
 
-		renderCall(args, theme, _context) {
-			const path = shortenPath(args.path || "");
+		renderCall(args, theme, context) {
+			const path = linkPath(args.path || "", context.cwd);
 			const pathDisplay = path ? theme.fg("accent", path) : theme.fg("toolOutput", "...");
 
 			return new Text(`${theme.fg("toolTitle", theme.bold("edit"))} ${pathDisplay}`, 0, 0);
@@ -208,9 +219,9 @@ export default function (pi: ExtensionAPI) {
 	pi.registerTool({
 		...tools.find,
 
-		renderCall(args, theme, _context) {
+		renderCall(args, theme, context) {
 			const pattern = args.pattern || "";
-			const path = shortenPath(args.path || ".");
+			const path = linkPath(args.path || ".", context.cwd);
 			const limit = args.limit;
 
 			let text = `${theme.fg("toolTitle", theme.bold("find"))} ${theme.fg("accent", pattern)}`;
@@ -257,9 +268,9 @@ export default function (pi: ExtensionAPI) {
 	pi.registerTool({
 		...tools.grep,
 
-		renderCall(args, theme, _context) {
+		renderCall(args, theme, context) {
 			const pattern = args.pattern || "";
-			const path = shortenPath(args.path || ".");
+			const path = linkPath(args.path || ".", context.cwd);
 			const glob = args.glob;
 			const limit = args.limit;
 
@@ -310,8 +321,8 @@ export default function (pi: ExtensionAPI) {
 	pi.registerTool({
 		...tools.ls,
 
-		renderCall(args, theme, _context) {
-			const path = shortenPath(args.path || ".");
+		renderCall(args, theme, context) {
+			const path = linkPath(args.path || ".", context.cwd);
 			const limit = args.limit;
 
 			let text = `${theme.fg("toolTitle", theme.bold("ls"))} ${theme.fg("accent", path)}`;
