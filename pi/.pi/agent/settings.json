@@ -12,13 +12,18 @@
     "openai-codex/gpt-6.1-terra",
     "openai-codex/gpt-6-luna"
   ],
-  "hideThinkingBlock": true,
+  "hideThinkingBlock": false,
   "packages": [
     "npm:pi-quote-reply",
     "npm:pi-web-access"
   ],
   "quietStartup": false,
-  "showCacheMissNotices": true,
+  "notices": {
+    "cacheMisses": true,
+    "cacheWarming": true,
+    "compactionCosts": true,
+    "reasoningDrops": true
+  },
   "steeringMode": "all",
   "terminal": {
     "showImages": false,
@@ -27,12 +32,11 @@
   "theme": "system",
   "transport": "auto",
   "treeFilterMode": "no-tools",
-  "lastChangelogVersion": "1.6.0",
   "outputPad": 1,
   "tuiMode": "fullscreen",
   "modelThinkingLevels": {
-    "openai-codex/gpt-6.2-astra": "low",
-    "openai-codex/gpt-6.2-sol": "medium"
+    "openai-codex/gpt-6.2-astra": "medium",
+    "openai-codex/gpt-6.2-sol": "high"
   },
   "defaultTools": ["+codemode"]
 }
