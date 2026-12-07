@@ -15,7 +15,9 @@
   "hideThinkingBlock": false,
   "packages": [
     "npm:pi-quote-reply",
-    "npm:pi-web-access"
+    "npm:pi-web-access",
+    "npm:pi-path-links",
+    "npm:pi-file-links"
   ],
   "quietStartup": false,
   "notices": {
