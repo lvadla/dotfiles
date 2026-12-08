@@ -15,7 +15,7 @@ systemctl --user start ssh-agent.service
 
 The agent loads the `id_ed25519_sk_rk_*` key files in your SSH directory that have a matching `.pub` file. Git still chooses which key to use through `user.signingKey`.
 
-Log out and back in so desktop apps inherit `SSH_AUTH_SOCK`. To verify from a shell that was already open, run `SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/ssh-agent.socket" ssh-add -l`.
+With the `zsh` package stowed, a new Ghostty shell uses the systemd agent socket if it exists and no `SSH_AUTH_SOCK` was inherited. Pi inherits that setting when started from the shell. An existing agent is left alone. Run `ssh-add -l` in a fresh Ghostty shell to check which keys it sees.
 
 ## Automatic key selection
 
