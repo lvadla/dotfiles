@@ -1,5 +1,9 @@
 export PATH="$HOME/.local/bin:$HOME/.bun/bin:$PATH"
 export XDG_CONFIG_HOME="$HOME/.config"
+# Graphical sessions may not inherit the systemd user environment.
+if [[ -z ${SSH_AUTH_SOCK:-} && -n ${XDG_RUNTIME_DIR:-} && -S "$XDG_RUNTIME_DIR/ssh-agent.socket" ]]; then
+  export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/ssh-agent.socket"
+fi
 [[ -x /usr/bin/ksshaskpass ]] && export SSH_ASKPASS=/usr/bin/ksshaskpass
 [[ -n $SSH_ASKPASS ]] && export SUDO_ASKPASS="$SSH_ASKPASS"
 command -v firefox >/dev/null && export BROWSER=firefox
